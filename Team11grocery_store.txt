@@ -1,0 +1,219 @@
+USE grocery_store;
+
+CREATE TABLE Employees (
+EmpID int not null,
+Name varchar(100) not null,
+Phone varchar(20),
+Address varchar(100) not null,
+JobType varchar(30) not null,
+SalaryType varchar(30) not null,
+primary key (EmpID) );
+
+CREATE TABLE Shifts (
+ShiftName varchar(20) not null,
+StartTime time not null,
+EndTime time not null,
+primary key (ShiftName) );
+
+CREATE TABLE Employee_Shift (
+EmpID int not null,
+ShiftName varchar(20) not null,
+primary key (EmpID, ShiftName),
+foreign key (EmpID) references Employees(EmpID),
+foreign key (ShiftName) references Shifts(ShiftName) );
+
+CREATE TABLE Suppliers (
+SupplierID int not null,
+SupplierName varchar(50) not null,
+ContactInfo varchar(200),
+primary key (SupplierID) );
+
+CREATE TABLE RestockNotification (
+RestockNotificationID int not null,
+Date DATE not null,
+EmpID int not null,
+SupplierID int not null,
+primary key (RestockNotificationID),
+foreign key (EmpID) references Employees(EmpID),
+foreign key (SupplierID) references Suppliers(SupplierID) );
+
+CREATE TABLE Category (
+CategoryID int not null,
+Section varchar(50) not null,
+primary key (CategoryID) );
+
+CREATE TABLE Discount (
+DiscountID int not null,
+Percentage DECIMAL(5,2) not null,
+StartDate date not null,
+EndDate date not null,
+primary key (DiscountID) );
+
+CREATE TABLE Product (
+ProductID int not null,
+ProductName varchar(200) not null,
+Price DECIMAL(10,2) not null,
+CategoryID int not null,
+DiscountID int not null,
+primary key (ProductID),
+foreign key (CategoryID) references Category(CategoryID),
+foreign key (DiscountID) references Discount(DiscountID) );
+
+CREATE TABLE Item (
+    ItemID INT PRIMARY KEY not null,
+    ProductID INT not null,
+    ExpiryDate DATE not null,
+    Quantity INT not null,
+    DiscountID int not null,
+    FOREIGN KEY (ProductID) REFERENCES Product(ProductID),
+    FOREIGN KEY (DiscountID) REFERENCES Discount(DiscountID) );
+    
+ CREATE TABLE Sort (
+    EmpID int not null,
+    ProductID int not null,
+    SortDate date not null,
+    PRIMARY KEY (EmpID, ProductID),
+    FOREIGN KEY (EmpID) REFERENCES Employees(EmpID),
+    FOREIGN KEY (ProductID) REFERENCES Product(ProductID) );
+    
+CREATE TABLE InventoryTracking (
+    EmpID INT NOT NULL,
+    ProductID INT NOT NULL,
+    LastInventoryCheck DATE not null,
+    PRIMARY KEY (EmpID, ProductID),
+    FOREIGN KEY (EmpID) REFERENCES Employees(EmpID),
+    FOREIGN KEY (ProductID) REFERENCES Product(ProductID)
+);
+
+ALTER TABLE Employees MODIFY Address VARCHAR(100);
+
+INSERT INTO Employees (EmpID, Name, Phone, Address, JobType, SalaryType) VALUES
+(101, 'Abanoub Hanna', '01638749656', 'Rodelheim,Frankfurt Am Main', 'Manager', 'Monthly'),
+(102, 'Ifrah Sanaullah', '01734080187', 'Josef-Dinges-Str.6,Aschaffenburg', 'cashier', 'Hourly');
+
+
+INSERT INTO Shifts (ShiftName, StartTime, EndTime) VALUES
+('Morning', '08:00', '16:00'),
+('Evening', '16:00', '00:00');
+
+
+
+INSERT INTO Employee_Shift (EmpID, ShiftName) VALUES
+(101, 'Morning'),
+(102, 'Evening');
+
+
+
+INSERT INTO Suppliers (SupplierID, SupplierName, ContactInfo) VALUES
+(201, 'Abubakarr Jabbie', 'Jabbie22@gmail.com');
+
+INSERT INTO RestockNotification (RestockNotificationID, Date, EmpID, SupplierID) VALUES
+(301, '2025-06-20', 101, 201);
+
+
+INSERT INTO Category (CategoryID, Section) VALUES
+(401, 'Vegetables'),
+(402, 'Fruits'),
+(403, 'Bakery');
+
+
+INSERT INTO Discount (DiscountID, Percentage, StartDate, EndDate) VALUES
+(501, 10.0, '2025-06-01', '2025-06-30'),
+(502, 20.0, '2025-07-01', '2025-07-15');
+
+
+INSERT INTO Product (ProductID, ProductName, Price, CategoryID, DiscountID) VALUES
+(601, 'Milk 1L', 1.50, 401, 501),
+(602, 'Bananas (1kg)', 2.00, 402, 502);
+
+
+INSERT INTO Item (ItemID, ProductID, ExpiryDate, Quantity, DiscountID) VALUES
+(701, 601, '2025-07-01', 100, 501),
+(702, 602, '2025-06-28', 80, 502);
+
+INSERT INTO Sort (EmpID, ProductID, SortDate) VALUES
+(101, 601, '2025-06-25'),
+(102, 602, '2025-06-25');
+
+
+INSERT INTO InventoryTracking (EmpID, ProductID, LastInventoryCheck) VALUES
+(101, 601, '2025-06-24'),
+(102, 602, '2025-06-23');
+
+SELECT
+  e.EmpID,
+  e.Name,
+  es.ShiftName,
+  s.StartTime,
+  s.EndTime
+FROM
+  Employees e
+JOIN
+  Employee_Shift es ON e.EmpID = es.EmpID
+JOIN
+  Shifts s ON es.ShiftName = s.ShiftName
+ORDER BY
+  e.EmpID;
+  
+  SELECT
+  p.ProductID,
+  p.ProductName,
+  c.Section AS Category
+FROM
+  Product p
+JOIN
+  Category c ON p.CategoryID = c.CategoryID
+ORDER BY
+  p.ProductID;
+  
+  SELECT
+  r.RestockNotificationID,
+  r.Date,
+  e.Name AS Employee,
+  s.SupplierName
+FROM
+  RestockNotification r
+JOIN
+  Employees e ON r.EmpID = e.EmpID
+JOIN
+  Suppliers s ON r.SupplierID = s.SupplierID
+ORDER BY
+  r.Date DESC;
+  
+  SELECT
+  p.ProductID,
+  p.ProductName,
+  i.ItemID,
+  i.Quantity,
+  d.Percentage AS Discount
+FROM
+  Product p
+JOIN
+  Item i ON p.ProductID = i.ProductID
+JOIN
+  Discount d ON i.DiscountID = d.DiscountID
+ORDER BY
+  p.ProductID;
+  
+  SELECT
+  e.Name AS Employee,
+  p.ProductName,
+  it.LastInventoryCheck
+FROM
+  InventoryTracking it
+JOIN
+  Employees e ON it.EmpID = e.EmpID
+JOIN
+  Product p ON it.ProductID = p.ProductID
+ORDER BY
+  it.LastInventoryCheck DESC;
+
+SELECT 
+  e.Name AS Employee,
+  p.ProductName,
+  s.SortDate
+FROM
+  Sort s
+JOIN Employees e ON s.EmpID = e.EmpID
+JOIN Product p ON s.ProductID = p.ProductID
+ORDER BY s.SortDate DESC;
